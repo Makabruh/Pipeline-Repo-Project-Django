@@ -5,5 +5,6 @@ class Task(models.Model):
     date_created = models.DateTimeField(auto_now_add=True)
     description = models.TextField(blank=True)
     completed = models.BooleanField(default=False)
+    estimated_time = models.DurationField(null=True, blank=True)
     def __str__(self):
         return self.title
