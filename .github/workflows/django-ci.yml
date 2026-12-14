@@ -3,12 +3,12 @@ name: Django CI/CD
 
 on:
   push:
-    branches: [main]
   pull_request:
     branches: [main]
 
 jobs:
-  test:
+  automated-tests:
+    name: Run Django Automated Tests
     runs-on: ubuntu-latest
 
     # Start MariaDB alongside our application
