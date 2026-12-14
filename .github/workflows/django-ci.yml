@@ -1,7 +1,6 @@
 
 name: Django CI/CD
 
-# When should this workflow run?
 on:
   push:
     branches: [main]
@@ -12,8 +11,31 @@ jobs:
   test:
     runs-on: ubuntu-latest
 
+    # Start MariaDB alongside our application
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: rootpass
+          MARIADB_DATABASE: firstdb
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    # Environment variables for Django
+    env:
+      DB_NAME: firstdb
+      DB_USER: root
+      DB_PASSWORD: rootpass
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+
     steps:
-      # 1. Download repository onto runner
+      # 1. Download repository
       - name: Checkout code
         uses: actions/checkout@v4
 
@@ -23,20 +45,29 @@ jobs:
         with:
           python-version: "3.12"
 
-      # 3. Install dependencies
+      # 3. Install MariaDB development dependencies
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            pkg-config \
+            default-libmysqlclient-dev
+
+      # 4. Install Python dependencies
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      # 4. Check Django configuration
+      # 5. Check Django configuration
       - name: Django system check
         run: python manage.py check
 
-      # 5. Run database migrations
+      # 6. Run database migrations
       - name: Run migrations
         run: python manage.py migrate
 
-      # 6. Run tests
+      # 7. Run tests
       - name: Run tests
         run: python manage.py test
